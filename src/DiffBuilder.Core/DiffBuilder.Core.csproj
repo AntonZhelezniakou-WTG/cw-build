@@ -4,4 +4,16 @@
 		<RootNamespace>DiffBuilder.Core</RootNamespace>
 		<AssemblyName>DiffBuilder.Core</AssemblyName>
 	</PropertyGroup>
+
+	<!-- Exclude submodule from default SDK globs (Compile, Content, EmbeddedResource, None) -->
+	<ItemGroup>
+		<Compile Remove="git-run\**" />
+		<EmbeddedResource Remove="git-run\**" />
+		<Content Remove="git-run\**" />
+		<None Remove="git-run\**" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="git-run\src\GitRun\GitRun.csproj" />
+	</ItemGroup>
 </Project>

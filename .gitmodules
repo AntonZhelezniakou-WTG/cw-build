@@ -1,0 +1,3 @@
+[submodule "src/DiffBuilder.Core/git-run"]
+	path = src/DiffBuilder.Core/git-run
+	url = https://github.com/AntonZhelezniakou-WTG/git-run

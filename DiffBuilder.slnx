@@ -1,4 +1,6 @@
 <Solution>
 	<Project Path="src\DiffBuilder.Core\DiffBuilder.Core.csproj" />
 	<Project Path="src\DiffBuilder.Cli\DiffBuilder.Cli.csproj" />
+	<Project Path="src\DiffBuilder.Core\git-run\src\GitRun\GitRun.csproj" />
+	<Project Path="src\DiffBuilder.Core\git-run\ProcessGroup\src\ProcessGroup\ProcessGroup.csproj" />
 </Solution>
