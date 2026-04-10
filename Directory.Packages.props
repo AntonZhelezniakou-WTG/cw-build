@@ -2,4 +2,7 @@
 	<PropertyGroup>
 		<ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
 	</PropertyGroup>
+	<ItemGroup>
+		<PackageVersion Include="Spectre.Console" Version="0.50.0" />
+	</ItemGroup>
 </Project>

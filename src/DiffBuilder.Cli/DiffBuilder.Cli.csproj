@@ -6,6 +6,9 @@
 		<AssemblyName>DiffBuilder</AssemblyName>
 	</PropertyGroup>
 	<ItemGroup>
+		<PackageReference Include="Spectre.Console" />
+	</ItemGroup>
+	<ItemGroup>
 		<ProjectReference Include="..\DiffBuilder.Core\DiffBuilder.Core.csproj" />
 	</ItemGroup>
 </Project>
