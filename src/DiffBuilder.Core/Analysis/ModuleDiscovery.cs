@@ -1,5 +1,6 @@
 using DiffBuilder.Core.Models;
 using DiffBuilder.Core.Parsing;
+using Serilog;
 
 namespace DiffBuilder.Core.Analysis;
 
@@ -18,7 +19,7 @@ public static class ModuleDiscovery
 			}
 			catch (Exception ex)
 			{
-				Console.Error.WriteLine($"Warning: Failed to parse {path}: {ex.Message}");
+				Log.Warning("Failed to parse {BuildXml}: {Error}", path, ex.Message);
 			}
 		}
 

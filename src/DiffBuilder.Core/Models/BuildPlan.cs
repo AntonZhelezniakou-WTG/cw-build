@@ -1,6 +1,6 @@
 namespace DiffBuilder.Core.Models;
 
-public sealed record BuildPlan(IReadOnlyList<BuildStep> Steps);
+public sealed record BuildPlan(IReadOnlyList<BuildStep> Steps, IReadOnlyList<string> UncoveredFiles);
 
 public sealed record BuildStep(
 	BuildModule Module,

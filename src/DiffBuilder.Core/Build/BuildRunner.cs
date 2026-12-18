@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using DiffBuilder.Core.Generation;
 using DiffBuilder.Core.Models;
+using Serilog;
 
 namespace DiffBuilder.Core.Build;
 
@@ -23,9 +24,7 @@ public static class BuildRunner
 
 			if (step.Kind == BuildStepKind.QglFullBuild)
 			{
-				if (!options.Quiet)
-					Console.WriteLine($"[QGL] Module '{step.Module.Name}' requires full QGL build.");
-
+				Log.Information("[QGL] Module '{Module}' requires full QGL build", step.Module.Name);
 				// TODO: launch QGL build
 				continue;
 			}
@@ -34,14 +33,12 @@ public static class BuildRunner
 				continue;
 
 			// Generate .update.slnx
-			SlnxGenerator.Write(step);
+			SlnxGenerator.Write(step, options.SlnxDependencies);
+			Log.Debug("Generated {SlnxPath}", step.UpdateSlnxPath);
 
-			if (!options.Quiet)
-			{
-				Console.WriteLine();
-				var totalProjects = step.Projects.Count + step.ReferenceProjects.Count;
-				Console.WriteLine($"Building module '{step.Module.Name}' ({step.Projects.Count} changed + {step.ReferenceProjects.Count} referenced = {totalProjects} projects)...");
-			}
+			var totalProjects = step.Projects.Count + step.ReferenceProjects.Count;
+			Log.Information("Building module '{Module}' ({Changed} changed + {Referenced} referenced = {Total} projects)...",
+				step.Module.Name, step.Projects.Count, step.ReferenceProjects.Count, totalProjects);
 
 			var success = await RunDotnetBuildAsync(
 				step.UpdateSlnxPath,
@@ -52,7 +49,7 @@ public static class BuildRunner
 
 			if (!success)
 			{
-				Console.Error.WriteLine($"Build failed for module '{step.Module.Name}'.");
+				Log.Error("Build failed for module '{Module}'", step.Module.Name);
 				OfferOpenSolution(step.UpdateSlnxPath, options.Quiet);
 				return false;
 			}
@@ -126,13 +123,33 @@ public static class BuildRunner
 			Directory.CreateDirectory(targetDir);
 
 			var targetPath = Path.Combine(targetDir, Path.GetFileName(dep.Source));
+
+			// Skip if source and target resolve to the same file
+			if (string.Equals(Path.GetFullPath(sourcePath), Path.GetFullPath(targetPath), StringComparison.OrdinalIgnoreCase))
+				continue;
+
+			CopyWithRetry(sourcePath, targetPath);
+		}
+	}
+
+	static void CopyWithRetry(string source, string target, int maxRetries = 15, int delayMs = 3000)
+	{
+		for (var attempt = 1; attempt <= maxRetries; attempt++)
+		{
 			try
 			{
-				File.Copy(sourcePath, targetPath, overwrite: true);
+				File.Copy(source, target, overwrite: true);
+				return;
+			}
+			catch (IOException) when (attempt < maxRetries)
+			{
+				Log.Debug("File locked, retrying ({Attempt}/{Max}): {Target}", attempt, maxRetries, target);
+				Thread.Sleep(delayMs);
 			}
 			catch (Exception ex)
 			{
-				Console.Error.WriteLine($"Warning: Failed to copy {sourcePath} -> {targetPath}: {ex.Message}");
+				Log.Warning("Failed to copy {Source} -> {Target}: {Error}", source, target, ex.Message);
+				return;
 			}
 		}
 	}

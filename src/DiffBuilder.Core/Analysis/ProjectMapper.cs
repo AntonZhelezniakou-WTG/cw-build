@@ -1,5 +1,6 @@
 using DiffBuilder.Core.Models;
 using DiffBuilder.Core.Parsing;
+using Serilog;
 
 namespace DiffBuilder.Core.Analysis;
 
@@ -19,30 +20,37 @@ public sealed class ProjectMapper
 	{
 		var affectedProjects = new Dictionary<string, (CsProject Project, SolutionInfo Solution, BuildModule Module)>(
 			StringComparer.OrdinalIgnoreCase);
-		var qglModules = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		var uncoveredFiles = new List<string>();
+		var diagnostics = new List<string>();
 
 		foreach (var file in changedFiles)
 		{
 			var absPath = Path.GetFullPath(Path.Combine(_repoPath, file.RelativePath));
 			var module = FindOwningModule(absPath);
 			if (module is null)
+			{
+				uncoveredFiles.Add(file.RelativePath);
+				diagnostics.Add($"  {file.RelativePath} -> [uncovered] no owning module");
 				continue;
+			}
 
 			var (project, solution) = FindOwningProject(absPath, module);
 			if (project is not null && solution is not null)
 			{
-				affectedProjects.TryAdd(project.AbsolutePath, (project, solution, module));
+				var isNew = affectedProjects.TryAdd(project.AbsolutePath, (project, solution, module));
+				diagnostics.Add($"  {file.RelativePath} -> {project.RelativeToRepo}{(isNew ? "" : " (already added)")}");
 			}
 			else
 			{
-				// Loose file — module needs QGL full build
-				qglModules.Add(module.DirectoryPath);
+				uncoveredFiles.Add(file.RelativePath);
+				diagnostics.Add($"  {file.RelativePath} -> [uncovered] no owning project in module '{module.Name}'");
 			}
 		}
 
 		return new MappingResult(
 			affectedProjects.Values.ToList(),
-			qglModules);
+			uncoveredFiles,
+			diagnostics);
 	}
 
 	BuildModule? FindOwningModule(string absPath)
@@ -84,6 +92,16 @@ public sealed class ProjectMapper
 			}
 		}
 
+		if (bestProject is null)
+		{
+			var relPath = Path.GetRelativePath(_repoPath, absPath);
+			Log.Debug("FindOwningProject: no project owns {File} in module '{Module}' ({SolutionCount} solutions, {ProjectCount} projects checked)",
+				relPath,
+				string.IsNullOrEmpty(module.Name) ? "(root)" : module.Name,
+				module.Solutions.Count,
+				module.Solutions.Sum(s => s.ProjectPaths.Count));
+		}
+
 		return (bestProject, bestSolution);
 	}
 
@@ -114,4 +132,5 @@ public sealed class ProjectMapper
 
 public sealed record MappingResult(
 	IReadOnlyList<(CsProject Project, SolutionInfo Solution, BuildModule Module)> AffectedProjects,
-	IReadOnlySet<string> QglModulePaths);
+	IReadOnlyList<string> UncoveredFiles,
+	IReadOnlyList<string> DiagnosticMessages);

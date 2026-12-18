@@ -16,4 +16,8 @@
 	<ItemGroup>
 		<ProjectReference Include="git-run\src\GitRun\GitRun.csproj" />
 	</ItemGroup>
+
+	<ItemGroup>
+	  <PackageReference Include="Serilog" />
+	</ItemGroup>
 </Project>

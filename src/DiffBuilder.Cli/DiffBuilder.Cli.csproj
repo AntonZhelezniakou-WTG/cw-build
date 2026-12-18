@@ -6,6 +6,8 @@
 		<AssemblyName>DiffBuilder</AssemblyName>
 	</PropertyGroup>
 	<ItemGroup>
+		<PackageReference Include="Serilog.Sinks.Console" />
+		<PackageReference Include="Serilog.Sinks.File" />
 		<PackageReference Include="Spectre.Console" />
 	</ItemGroup>
 	<ItemGroup>

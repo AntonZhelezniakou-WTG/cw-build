@@ -1,5 +1,6 @@
 using DiffBuilder.Core.Models;
 using DiffBuilder.Core.Parsing;
+using Serilog;
 
 namespace DiffBuilder.Core.Analysis;
 
@@ -23,12 +24,15 @@ public static class DependencyResolver
 				{
 					allProjects[projPath] = CsProjectParser.Parse(projPath, repoPath);
 				}
-				catch
+				catch (Exception ex)
 				{
-					// skip unparseable projects
+					Log.Debug("Skipping unparseable project {Project}: {Error}", projPath, ex.Message);
 				}
 			}
 		}
+
+		Log.Debug("DependencyResolver: {KnownCount} known projects in module, {AffectedCount} affected seeds",
+			allProjects.Count, affectedProjects.Count);
 
 		// Track which projects are directly affected
 		var affectedSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -41,6 +45,9 @@ public static class DependencyResolver
 			result[proj.AbsolutePath] = proj;
 			foreach (var refPath in proj.ProjectReferencePaths)
 				queue.Enqueue(refPath);
+
+			Log.Debug("  seed: {Project} ({RefCount} direct refs)",
+				proj.RelativeToRepo, proj.ProjectReferencePaths.Count);
 		}
 
 		// BFS through ProjectReference dependencies
@@ -53,6 +60,7 @@ public static class DependencyResolver
 			if (allProjects.TryGetValue(path, out var project))
 			{
 				result[path] = project;
+				Log.Debug("  resolved ref: {Project} (from module solutions)", project.RelativeToRepo);
 				foreach (var refPath in project.ProjectReferencePaths)
 					queue.Enqueue(refPath);
 			}
@@ -63,13 +71,18 @@ public static class DependencyResolver
 				{
 					var parsed = CsProjectParser.Parse(path, repoPath);
 					result[path] = parsed;
+					Log.Debug("  resolved ref: {Project} (parsed on-demand)", parsed.RelativeToRepo);
 					foreach (var refPath in parsed.ProjectReferencePaths)
 						queue.Enqueue(refPath);
 				}
-				catch
+				catch (Exception ex)
 				{
-					// skip
+					Log.Debug("  skipping external ref {Path}: {Error}", path, ex.Message);
 				}
+			}
+			else
+			{
+				Log.Debug("  missing ref: {Path} (file not found)", Path.GetRelativePath(repoPath, path));
 			}
 		}
 
@@ -83,6 +96,9 @@ public static class DependencyResolver
 			else
 				references.Add(proj);
 		}
+
+		Log.Debug("DependencyResolver result: {AffectedCount} affected, {RefCount} references",
+			affected.Count, references.Count);
 
 		return (affected, references);
 	}

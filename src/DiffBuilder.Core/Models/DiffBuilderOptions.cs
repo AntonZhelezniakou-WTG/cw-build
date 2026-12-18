@@ -5,4 +5,5 @@ public sealed record DiffBuilderOptions(
 	string? BaseBranch = null,
 	bool Quiet = false,
 	int Parallelism = 0,
-	string? Configuration = null);
+	string? Configuration = null,
+	bool SlnxDependencies = false);
